@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlassesToReels | Personal Sports Producer</title>
+    <!-- Tailwind CSS via CDN for quick styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom font and dark theme base */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: white; }
+        /* Gradient accent for "AI" in title */
+        .gradient-text { background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        /* Glass-style card background */
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px rgba(255, 255, 255, 0.1) solid; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- ========== Header ========== -->
+        <header class="flex justify-between items-center mb-12">
+            <div>
+                <h1 class="text-4xl font-800 tracking-tight mb-2"><span class="gradient-text">GlassesToReels</span></h1>
+                <p class="text-slate-400">Personal AI Sports Producer for Snapchat Spectacles</p>
+            </div>
+            <div class="hidden md:block">
+                <span class="px-4 py-2 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-sm font-semibold">
+                    <i class="fa-solid fa-bolt mr-2"></i>Antigravity Powered
+                </span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- ========== Upload Section ========== -->
+            <section class="glass p-8 rounded-3xl">
+                <h2 class="text-xl font-bold mb-6 flex items-center">
+                    <i class="fa-solid fa-cloud-arrow-up mr-3 text-sky-400"></i>Process Moment
+                </h2>
+                <!-- Drop zone: click to select file or drag-and-drop target -->
+                <div id="drop-zone" class="border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center hover:border-sky-500 transition-colors cursor-pointer mb-6">
+                    <input type="file" id="file-input" class="hidden" accept="video/*">
+                    <!-- Default state: prompt to drop/select -->
+                    <div id="drop-zone-content">
+                        <i class="fa-solid fa-video text-4xl text-slate-600 mb-4"></i>
+                        <p class="text-slate-400 mb-2">Drop your Spectacles POV here</p>
+                        <p class="text-xs text-slate-500">MP4 or MOV (Max 20MB)</p>
+                    </div>
+                    <!-- After file selected: show filename and ready state -->
+                    <div id="file-selected-content" class="hidden">
+                        <i class="fa-solid fa-circle-check text-4xl text-emerald-500 mb-4"></i>
+                        <p id="selected-file-name" class="text-white font-bold mb-2 truncate px-4"></p>
+                        <p class="text-xs text-emerald-400">Ready for analysis!</p>
+                    </div>
+                </div>
+                <button id="upload-btn" class="w-full py-4 bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-xl transition-all flex justify-center items-center gap-2">
+                    <span>Analyze & Edit</span>
+                </button>
+                <!-- Shown while POST /process-moment is in progress -->
+                <div id="upload-status" class="mt-4 text-sm text-center hidden">
+                    <p class="text-sky-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Gemini is watching...</p>
+                </div>
+            </section>
+
+            <!-- ========== Highlights / Sizzle Reel Section ========== -->
+            <section class="glass p-8 rounded-3xl flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-bold mb-6 flex items-center">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-3 text-indigo-400"></i>Sizzle Reel
+                    </h2>
+                    <p class="text-slate-400 mb-8 text-sm">Stitch all your captured moments into a narrative highlight reel with AI-selected music.</p>
+                </div>
+                <div>
+                    <button id="reel-btn" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-all flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-film"></i>
+                        <span>Generate Highlight Reel</span>
+                    </button>
+                    <div id="reel-status" class="mt-4 text-sm text-center hidden">
+                        <p class="text-indigo-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Sequencing Peak Moments...</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========== Results Section (shown after process-moment or generate-highlights) ========== -->
+        <div id="results-container" class="mt-12 hidden">
+            <h2 class="text-2xl font-bold mb-6">Latest Output</h2>
+            <div class="glass p-8 rounded-3xl">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Video player for processed clip or final reel -->
+                    <div class="aspect-[9/16] bg-black rounded-2xl overflow-hidden relative border border-slate-800">
+                        <video id="output-video" controls class="w-full h-full object-cover" preload="auto"></video>
+                    </div>
+                    <!-- AI analysis / reel info (caption, player, action, vibe or theme, music) -->
+                    <div class="flex flex-col justify-center">
+                        <div id="analysis-data" class="space-y-6">
+                            <!-- Injected by showResult() -->
+                        </div>
+                        <a id="download-link" href="#" target="_blank" class="mt-8 inline-flex items-center text-sky-400 hover:text-sky-300 font-bold">
+                            <i class="fa-solid fa-download mr-2"></i>Download Story-Ready Clip
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== History Section ========== -->
+        <div id="history-container" class="mt-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fa-solid fa-history mr-3 text-slate-400"></i>Capture History
+                </h2>
+                <button id="clear-history-btn" class="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Clear All</span>
+                </button>
+            </div>
+            <div id="history-list" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- History cards injected by updateHistoryUI() -->
+                <p class="text-slate-500 col-span-full text-center py-8 glass rounded-2xl">No captures yet. Upload your first Spectacles moment!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- API base URL (must match backend, e.g. uvicorn on 8000) ----------
+        const API_BASE = 'http://localhost:8000';
+
+        // ---------- DOM references ----------
+        const fileInput = document.getElementById('file-input');
+        const dropZone = document.getElementById('drop-zone');
+        const uploadBtn = document.getElementById('upload-btn');
+        const reelBtn = document.getElementById('reel-btn');
+        const uploadStatus = document.getElementById('upload-status');
+        const reelStatus = document.getElementById('reel-status');
+        const resultsContainer = document.getElementById('results-container');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        const outputVideo = document.getElementById('output-video');
+        const downloadLink = document.getElementById('download-link');
+        const analysisData = document.getElementById('analysis-data');
+        const historyList = document.getElementById('history-list');
+        const dropZoneContent = document.getElementById('drop-zone-content');
+        const fileSelectedContent = document.getElementById('file-selected-content');
+        const selectedFileName = document.getElementById('selected-file-name');
+
+        // Local copy of history (synced with server on load and after each upload)
+        let captureHistory = [];
+
+        /**
+         * Fetch /history from backend and refresh the history list UI.
+         */
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/history`);
+                if (res.ok) {
+                    captureHistory = await res.json();
+                    updateHistoryUI();
+                }
+            } catch (err) {
+                console.log("No existing history found or server offline");
+            }
+        }
+        loadHistory();
+
+        // Clicking the drop zone opens the file picker
+        dropZone.onclick = () => fileInput.click();
+
+        // When user selects a file, show filename and "ready" state
+        fileInput.onchange = () => {
+            if (fileInput.files[0]) {
+                const file = fileInput.files[0];
+                selectedFileName.textContent = file.name;
+                dropZoneContent.classList.add('hidden');
+                fileSelectedContent.classList.remove('hidden');
+                dropZone.classList.remove('border-slate-700');
+                dropZone.classList.add('border-emerald-500/50', 'bg-emerald-500/5');
+            }
+        };
+
+        /**
+         * Upload selected file to POST /process-moment, then show result and refresh history.
+         */
+        uploadBtn.onclick = async () => {
+            if (!fileInput.files[0]) return alert('Please select a video first!');
+
+            uploadStatus.classList.remove('hidden');
+            uploadBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch(`${API_BASE}/process-moment`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                captureHistory.push(data);
+                updateHistoryUI();
+                showResult(data, 'moment');
+
+                // Reset drop zone for next upload
+                fileInput.value = '';
+                dropZoneContent.classList.remove('hidden');
+                fileSelectedContent.classList.add('hidden');
+                dropZone.classList.add('border-slate-700');
+                dropZone.classList.remove('border-emerald-500/50', 'bg-emerald-500/5');
+
+            } catch (err) {
+                console.error(err);
+                alert('Connection failed. Ensure the FastAPI server is running at ' + API_BASE);
+            } finally {
+                uploadStatus.classList.add('hidden');
+                uploadBtn.disabled = false;
+            }
+        };
+
+        /**
+         * Call GET /generate-highlights and show the reel result (video + theme, music, sequence).
+         */
+        reelBtn.onclick = async () => {
+            reelStatus.classList.remove('hidden');
+            reelBtn.disabled = true;
+
+            try {
+                const res = await fetch(`${API_BASE}/generate-highlights`);
+                const data = await res.json();
+                showResult(data, 'reel');
+            } catch (err) {
+                alert('Failed to generate reel.');
+            } finally {
+                reelStatus.classList.add('hidden');
+                reelBtn.disabled = false;
+            }
+        };
+
+        /**
+         * POST /clear-history, then reset local state and hide results.
+         */
+        clearHistoryBtn.onclick = async () => {
+            if (!confirm('Are you sure you want to clear all capture history? This will reset your highlight reel.')) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/clear-history`, { method: 'POST' });
+                if (res.ok) {
+                    captureHistory = [];
+                    updateHistoryUI();
+                    resultsContainer.classList.add('hidden');
+                    alert('History cleared successfully!');
+                }
+            } catch (err) {
+                alert('Failed to clear history.');
+            }
+        };
+
+        /**
+         * Render the history list: either empty message or a grid of cards (one per clip).
+         * Each card shows action_type and player_name; click calls replayHistory(idx).
+         */
+        function updateHistoryUI() {
+            if (captureHistory.length === 0) {
+                historyList.innerHTML = '<p class="text-slate-500 col-span-full text-center py-8 glass rounded-2xl">No captures yet. Upload your first Spectacles moment!</p>';
+                return;
+            }
+
+            historyList.innerHTML = captureHistory.map((item, idx) => `
+                <div class="glass p-3 rounded-xl border-slate-800 hover:border-sky-500/50 transition-all cursor-pointer" onclick="replayHistory(${idx})">
+                    <div class="aspect-video bg-slate-900 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+                        <i class="fa-solid fa-play text-slate-700"></i>
+                    </div>
+                    <p class="text-[10px] font-bold text-sky-400 uppercase truncate">${item.analysis.action_type || 'Moment'}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${item.analysis.player_name || 'Fan POV'}</p>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * Replay a past clip by index: show its result (video + analysis) in the results section.
+         */
+        window.replayHistory = (idx) => {
+            showResult(captureHistory[idx], 'moment');
+        };
+
+        /**
+         * Show a single result in the results section: set video src, download link, and analysis panel.
+         * type === 'moment' → single clip (caption, player, action, scoreboard_update, vibe).
+         * type === 'reel' → reel (theme, selected_music, reel_caption, sequence list).
+         */
+        function showResult(data, type) {
+            resultsContainer.classList.remove('hidden');
+
+            // Cache-bust so browser loads new reel after regenerate
+            const videoUrl = `${API_BASE}${data.download_url}?t=${new Date().getTime()}`;
+            outputVideo.src = videoUrl;
+            downloadLink.href = `${API_BASE}${data.download_url}`;
+            outputVideo.load();
+
+            // Loading spinner until video can play
+            const videoContainer = outputVideo.parentElement;
+            const loader = document.createElement('div');
+            loader.id = 'video-loader';
+            loader.className = 'absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm z-10';
+            loader.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-4xl text-sky-400"></i>';
+
+            const existingLoader = document.getElementById('video-loader');
+            if (existingLoader) existingLoader.remove();
+            videoContainer.appendChild(loader);
+
+            outputVideo.oncanplay = () => {
+                loader.remove();
+                outputVideo.play().catch(e => console.log("Auto-play blocked"));
+            };
+
+            if (type === 'moment') {
+                const a = data.analysis;
+                analysisData.innerHTML = `
+                    <div>
+                        <p class="text-xs uppercase tracking-widest text-slate-500 font-bold mb-1">AI Caption</p>
+                        <p class="text-xl font-bold text-white leading-tight">${a.caption}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-800/50">
+                            <p class="text-xs text-slate-500 font-bold mb-1">PLAYER</p>
+                            <p class="font-bold text-sky-400">${a.player_name || 'Unknown'}</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-800/50">
+                            <p class="text-xs text-slate-500 font-bold mb-1">ACTION</p>
+                            <p class="font-bold text-indigo-400">${a.action_type || 'Sports'}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-md bg-red-500/20 text-red-400 text-xs font-bold border border-red-500/30">
+                            ${a.scoreboard_update || 'LIVE'}
+                        </span>
+                        <span class="px-3 py-1 rounded-md bg-slate-700 text-slate-300 text-xs font-bold">
+                            VIBE: ${a.vibe ? a.vibe.toUpperCase() : 'HYPE'}
+                        </span>
+                    </div>
+                `;
+            } else {
+                const r = data.reel_info;
+                analysisData.innerHTML = `
+                    <div>
+                        <p class="text-xs uppercase tracking-widest text-slate-500 font-bold mb-1">Reel Theme</p>
+                        <p class="text-2xl font-bold text-white leading-tight">${r.theme || 'Ultimate Sizzle Reel'}</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
+                        <p class="text-xs text-slate-500 font-bold mb-1">SELECTED MUSIC</p>
+                        <p class="font-bold text-indigo-400"><i class="fa-solid fa-music mr-2"></i>${r.selected_music}</p>
+                    </div>
+                    <p class="text-slate-400 italic">"${r.reel_caption}"</p>
+                    <div class="mt-4 p-4 rounded-xl bg-slate-800/30 border border-slate-700">
+                        <p class="text-[10px] font-bold text-slate-500 mb-2 uppercase">Clips in this Reel:</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${r.sequence.map(item => `
+                                <span class="px-2 py-1 bg-slate-700 rounded text-[10px] text-slate-300">${item.filename}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
